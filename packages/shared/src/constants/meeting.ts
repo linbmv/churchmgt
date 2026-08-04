@@ -34,3 +34,6 @@ export const AttendanceMethod = {
 } as const;
 
 export type AttendanceMethod = (typeof AttendanceMethod)[keyof typeof AttendanceMethod];
+
+export const MEETING_SERIES_GENERATION_WEEKS = 8;
+export const MEETING_QR_TOKEN_TTL_SECONDS = 60;

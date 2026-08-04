@@ -1,0 +1,173 @@
+<script setup lang="ts">
+import {
+  BarChartOutlined,
+  CalendarOutlined,
+  ContactsOutlined,
+  HomeOutlined,
+  LogoutOutlined,
+  TeamOutlined,
+  UsergroupAddOutlined,
+} from '@ant-design/icons-vue';
+import {
+  Button as AButton,
+  Layout as ALayout,
+  LayoutContent as ALayoutContent,
+  LayoutHeader as ALayoutHeader,
+  LayoutSider as ALayoutSider,
+  Menu as AMenu,
+  MenuItem as AMenuItem,
+  Tooltip as ATooltip,
+} from 'ant-design-vue';
+import { useRouter } from 'vue-router';
+
+import { useAuth } from '@/composables/useAuth';
+
+defineProps<{
+  selected: 'contacts' | 'groups';
+  title: string;
+}>();
+
+const router = useRouter();
+const { logout } = useAuth();
+
+function handleMenuClick(info: { key: string | number }): void {
+  const routeNames: Record<string, string> = {
+    home: 'desktop-home',
+    contacts: 'desktop-contacts',
+    groups: 'desktop-groups',
+  };
+  const routeName = routeNames[String(info.key)];
+  if (routeName) {
+    void router.push({ name: routeName });
+  }
+}
+</script>
+
+<template>
+  <a-layout class="management-shell">
+    <a-layout-sider class="management-shell__sider" :width="220" :trigger="null">
+      <div class="management-shell__brand">
+        <img src="/favicon.svg" alt="" width="36" height="36" />
+        <span>泛亚聚会管理</span>
+      </div>
+
+      <a-menu theme="dark" mode="inline" :selected-keys="[selected]" @click="handleMenuClick">
+        <a-menu-item key="home">
+          <home-outlined />
+          <span>首页</span>
+        </a-menu-item>
+        <a-menu-item key="contacts">
+          <contacts-outlined />
+          <span>联系人管理</span>
+        </a-menu-item>
+        <a-menu-item key="groups">
+          <team-outlined />
+          <span>分组管理</span>
+        </a-menu-item>
+        <a-menu-item key="meetings" disabled>
+          <calendar-outlined />
+          <span>聚会管理</span>
+        </a-menu-item>
+        <a-menu-item key="visits" disabled>
+          <usergroup-add-outlined />
+          <span>探访管理</span>
+        </a-menu-item>
+        <a-menu-item key="reports" disabled>
+          <bar-chart-outlined />
+          <span>统计报表</span>
+        </a-menu-item>
+      </a-menu>
+    </a-layout-sider>
+
+    <a-layout class="management-shell__main">
+      <a-layout-header class="management-shell__topbar">
+        <strong>{{ title }}</strong>
+        <div class="management-shell__topbar-actions">
+          <slot name="topbar-actions" />
+          <a-tooltip title="退出登录">
+            <a-button type="text" shape="circle" aria-label="退出登录" @click="logout">
+              <template #icon><logout-outlined /></template>
+            </a-button>
+          </a-tooltip>
+        </div>
+      </a-layout-header>
+
+      <a-layout-content class="management-shell__content">
+        <slot />
+      </a-layout-content>
+    </a-layout>
+  </a-layout>
+</template>
+
+<style scoped>
+.management-shell {
+  min-height: 100vh;
+}
+
+.management-shell__sider {
+  background: #153a32;
+}
+
+.management-shell__brand {
+  display: flex;
+  height: 64px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-bottom: 1px solid rgb(255 255 255 / 12%);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.management-shell__brand img {
+  flex: none;
+  border-radius: 6px;
+}
+
+.management-shell__sider :deep(.ant-menu-dark) {
+  padding: 10px 8px;
+  background: #153a32;
+}
+
+.management-shell__sider :deep(.ant-menu-item) {
+  min-height: 42px;
+  margin: 3px 0;
+  border-radius: 6px;
+  line-height: 42px;
+}
+
+.management-shell__sider :deep(.ant-menu-item-selected) {
+  background: var(--color-brand);
+}
+
+.management-shell__main {
+  min-width: 0;
+}
+
+.management-shell__topbar {
+  display: flex;
+  height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 17px;
+  line-height: normal;
+}
+
+.management-shell__topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.management-shell__content {
+  min-width: 0;
+  padding: 20px 24px 28px;
+  background: var(--color-canvas);
+}
+</style>
