@@ -21,6 +21,8 @@ import { useAuthStore } from '@/stores/auth';
 import { useContactsStore } from '@/stores/contacts';
 import { notifyError, notifySuccess } from '@/utils/feedback';
 
+import MobileFamilyPanel from '../family/MobileFamilyPanel.vue';
+
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
@@ -315,7 +317,7 @@ onBeforeUnmount(() => {
           </div>
         </van-tab>
         <van-tab title="家庭关系" name="family">
-          <van-empty image-size="88" description="家庭关系将在下一阶段开放" />
+          <mobile-family-panel :person-id="contactId" :person-name="contact.displayName" />
         </van-tab>
         <van-tab title="聚会光景" name="meetings">
           <van-empty image-size="88" description="暂无聚会光景记录" />

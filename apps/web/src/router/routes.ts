@@ -48,6 +48,42 @@ export const mobileRoutes: RouteRecordRaw = {
       component: () => import('@/views/mobile/contacts/MobileContactFormView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: 'meetings',
+      name: 'mobile-meetings',
+      component: () => import('@/views/mobile/meetings/MobileMeetingListView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'meetings/:id/check-in',
+      name: 'mobile-meeting-check-in',
+      component: () => import('@/views/mobile/meetings/MobileMeetingCheckInView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'meetings/:id/scan',
+      name: 'mobile-meeting-qr-scan',
+      component: () => import('@/views/mobile/meetings/MobileMeetingQrScanView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'meetings/:id/my-qr',
+      name: 'mobile-meeting-my-qr',
+      component: () => import('@/views/mobile/meetings/MobileMeetingMyQrView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'meetings/:id/gospel',
+      name: 'mobile-gospel-check-in',
+      component: () => import('@/views/mobile/meetings/MobileGospelCheckInView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'meetings/:id',
+      name: 'mobile-meeting-detail',
+      component: () => import('@/views/mobile/meetings/MobileMeetingDetailView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 };
 
@@ -85,6 +121,12 @@ export const desktopRoutes: RouteRecordRaw = {
       path: 'groups',
       name: 'desktop-groups',
       component: () => import('@/views/desktop/groups/DesktopGroupsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'family/:id?',
+      name: 'desktop-family',
+      component: () => import('@/views/desktop/family/DesktopFamilyGraphView.vue'),
       meta: { requiresAuth: true },
     },
   ],

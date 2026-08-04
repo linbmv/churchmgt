@@ -38,19 +38,31 @@ const actionIcons: Record<QuickActionKey, string> = {
     <section class="mobile-home__shortcuts px-5 py-6" aria-labelledby="quick-actions-title">
       <h2 id="quick-actions-title">快捷入口</h2>
       <div class="mobile-home__grid">
-        <button
-          v-for="action in quickActions"
-          :key="action.key"
-          class="mobile-home__action"
-          :class="`mobile-home__action--${action.key}`"
-          type="button"
-          @click="openPlaceholder(action.label)"
-        >
-          <span class="mobile-home__action-icon" aria-hidden="true">
-            <van-icon :name="actionIcons[action.key]" size="30" />
-          </span>
-          <span>{{ action.label }}</span>
-        </button>
+        <template v-for="action in quickActions" :key="action.key">
+          <router-link
+            v-if="action.key === 'check-in'"
+            class="mobile-home__action"
+            :class="`mobile-home__action--${action.key}`"
+            :to="{ name: 'mobile-meetings' }"
+          >
+            <span class="mobile-home__action-icon" aria-hidden="true">
+              <van-icon :name="actionIcons[action.key]" size="30" />
+            </span>
+            <span>{{ action.label }}</span>
+          </router-link>
+          <button
+            v-else
+            class="mobile-home__action"
+            :class="`mobile-home__action--${action.key}`"
+            type="button"
+            @click="openPlaceholder(action.label)"
+          >
+            <span class="mobile-home__action-icon" aria-hidden="true">
+              <van-icon :name="actionIcons[action.key]" size="30" />
+            </span>
+            <span>{{ action.label }}</span>
+          </button>
+        </template>
       </div>
     </section>
 
@@ -142,6 +154,7 @@ const actionIcons: Record<QuickActionKey, string> = {
   color: var(--color-text);
   flex-direction: column;
   font-weight: 700;
+  text-decoration: none;
 }
 
 .mobile-home__action:active {
