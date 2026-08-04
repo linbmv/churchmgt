@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-size-standard: 18px;
+  --font-size-large: 20px;
+  --font-size-extra-large: 22px;
+  --app-font-size: var(--font-size-standard);
+  --touch-target-size: 48px;
+  --color-brand: #176b52;
+  --color-brand-active: #125441;
+  --color-accent: #d99132;
+  --color-danger: #c43d45;
+  --color-text: #1f2937;
+  --color-text-secondary: #667085;
+  --color-border: #d9e0dd;
+  --color-canvas: #f5f7f6;
+  --color-surface: #ffffff;
+  color: var(--color-text);
+  font-family:
+    Inter, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+[data-font-size='standard'] {
+  --app-font-size: var(--font-size-standard);
+}
+
+[data-font-size='large'] {
+  --app-font-size: var(--font-size-large);
+}
+
+[data-font-size='extra-large'] {
+  --app-font-size: var(--font-size-extra-large);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 320px;
+  background: var(--color-canvas);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid rgb(217 145 50 / 45%);
+  outline-offset: 2px;
+}
+
+.mobile-view {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-size: var(--app-font-size);
+  line-height: 1.6;
+}
+
+.mobile-view .van-button,
+.mobile-view .van-field,
+.mobile-view .van-cell {
+  min-height: var(--touch-target-size);
+  font-size: var(--app-font-size);
+}
+
+.mobile-view .van-field__control,
+.mobile-view .van-button__text,
+.mobile-view .van-field__label {
+  font-size: inherit;
+}
+
+.desktop-view {
+  min-width: 1024px;
+  min-height: 100vh;
+  background: var(--color-canvas);
+  color: var(--color-text);
+}
