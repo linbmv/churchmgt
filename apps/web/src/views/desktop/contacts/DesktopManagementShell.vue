@@ -23,7 +23,7 @@ import { useRouter } from 'vue-router';
 import { useAuth } from '@/composables/useAuth';
 
 defineProps<{
-  selected: 'contacts' | 'groups';
+  selected: 'contacts' | 'groups' | 'meetings';
   title: string;
 }>();
 
@@ -35,6 +35,7 @@ function handleMenuClick(info: { key: string | number }): void {
     home: 'desktop-home',
     contacts: 'desktop-contacts',
     groups: 'desktop-groups',
+    meetings: 'desktop-meetings',
   };
   const routeName = routeNames[String(info.key)];
   if (routeName) {
@@ -64,7 +65,7 @@ function handleMenuClick(info: { key: string | number }): void {
           <team-outlined />
           <span>分组管理</span>
         </a-menu-item>
-        <a-menu-item key="meetings" disabled>
+        <a-menu-item key="meetings">
           <calendar-outlined />
           <span>聚会管理</span>
         </a-menu-item>

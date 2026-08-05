@@ -129,5 +129,29 @@ export const desktopRoutes: RouteRecordRaw = {
       component: () => import('@/views/desktop/family/DesktopFamilyGraphView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: 'meetings',
+      name: 'desktop-meetings',
+      component: () => import('@/views/desktop/meetings/DesktopMeetingsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'meetings/series',
+      name: 'desktop-meeting-series',
+      component: () => import('@/views/desktop/meetings/DesktopMeetingSeriesView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'meetings/history',
+      name: 'desktop-meeting-history',
+      component: () => import('@/views/desktop/meetings/DesktopMeetingHistoryView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'meetings/:id',
+      name: 'desktop-meeting-detail',
+      component: () => import('@/views/desktop/meetings/DesktopMeetingDetailView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 };
