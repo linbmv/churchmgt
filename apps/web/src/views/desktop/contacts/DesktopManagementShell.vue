@@ -5,6 +5,8 @@ import {
   ContactsOutlined,
   HomeOutlined,
   LogoutOutlined,
+  ReadOutlined,
+  SettingOutlined,
   TeamOutlined,
   UsergroupAddOutlined,
 } from '@ant-design/icons-vue';
@@ -18,17 +20,24 @@ import {
   MenuItem as AMenuItem,
   Tooltip as ATooltip,
 } from 'ant-design-vue';
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { useAuth } from '@/composables/useAuth';
+import { useAuthStore } from '@/stores/auth';
+import ReminderBell from '@/views/mobile/notify/ReminderBell.vue';
 
 defineProps<{
-  selected: 'contacts' | 'groups' | 'meetings';
+  selected: 'contacts' | 'groups' | 'meetings' | 'visits' | 'resources' | 'reports' | 'system';
   title: string;
 }>();
 
 const router = useRouter();
 const { logout } = useAuth();
+const authStore = useAuthStore();
+const canManageSystem = computed(() =>
+  Boolean(authStore.user?.roles.some((role) => role === 'super_admin' || role === 'admin')),
+);
 
 function handleMenuClick(info: { key: string | number }): void {
   const routeNames: Record<string, string> = {
@@ -36,6 +45,10 @@ function handleMenuClick(info: { key: string | number }): void {
     contacts: 'desktop-contacts',
     groups: 'desktop-groups',
     meetings: 'desktop-meetings',
+    visits: 'desktop-visits',
+    resources: 'desktop-resources',
+    reports: 'desktop-stats',
+    system: 'desktop-system-trash',
   };
   const routeName = routeNames[String(info.key)];
   if (routeName) {
@@ -69,13 +82,21 @@ function handleMenuClick(info: { key: string | number }): void {
           <calendar-outlined />
           <span>聚会管理</span>
         </a-menu-item>
-        <a-menu-item key="visits" disabled>
+        <a-menu-item key="visits">
           <usergroup-add-outlined />
           <span>探访管理</span>
         </a-menu-item>
-        <a-menu-item key="reports" disabled>
+        <a-menu-item key="resources">
+          <read-outlined />
+          <span>资源库</span>
+        </a-menu-item>
+        <a-menu-item key="reports">
           <bar-chart-outlined />
           <span>统计报表</span>
+        </a-menu-item>
+        <a-menu-item v-if="canManageSystem" key="system">
+          <setting-outlined />
+          <span>系统管理</span>
         </a-menu-item>
       </a-menu>
     </a-layout-sider>
@@ -85,6 +106,7 @@ function handleMenuClick(info: { key: string | number }): void {
         <strong>{{ title }}</strong>
         <div class="management-shell__topbar-actions">
           <slot name="topbar-actions" />
+          <reminder-bell />
           <a-tooltip title="退出登录">
             <a-button type="text" shape="circle" aria-label="退出登录" @click="logout">
               <template #icon><logout-outlined /></template>

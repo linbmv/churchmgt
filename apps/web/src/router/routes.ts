@@ -84,6 +84,36 @@ export const mobileRoutes: RouteRecordRaw = {
       component: () => import('@/views/mobile/meetings/MobileMeetingDetailView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: 'visits/new',
+      name: 'mobile-visit-create',
+      component: () => import('@/views/mobile/visits/MobileVisitFormView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'visits',
+      name: 'mobile-visits',
+      component: () => import('@/views/mobile/visits/MobileVisitsWorkbenchView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'resources',
+      name: 'mobile-resources',
+      component: () => import('@/views/mobile/resources/MobileResourcesView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'notify',
+      name: 'mobile-notify',
+      component: () => import('@/views/mobile/notify/MobileNotifyView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'settings',
+      name: 'mobile-settings',
+      component: () => import('@/views/mobile/settings/MobileSettingsView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 };
 
@@ -115,6 +145,12 @@ export const desktopRoutes: RouteRecordRaw = {
       path: 'contacts',
       name: 'desktop-contacts',
       component: () => import('@/views/desktop/contacts/DesktopContactsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'contacts/:id',
+      name: 'desktop-contact-detail',
+      component: () => import('@/views/desktop/stats/DesktopPersonalAttendanceView.vue'),
       meta: { requiresAuth: true },
     },
     {
@@ -152,6 +188,36 @@ export const desktopRoutes: RouteRecordRaw = {
       name: 'desktop-meeting-detail',
       component: () => import('@/views/desktop/meetings/DesktopMeetingDetailView.vue'),
       meta: { requiresAuth: true },
+    },
+    {
+      path: 'visits',
+      name: 'desktop-visits',
+      component: () => import('@/views/desktop/visits/DesktopVisitsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'resources',
+      name: 'desktop-resources',
+      component: () => import('@/views/desktop/resources/DesktopResourcesView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'stats',
+      name: 'desktop-stats',
+      component: () => import('@/views/desktop/stats/DesktopStatsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'system/trash',
+      name: 'desktop-system-trash',
+      component: () => import('@/views/desktop/system/DesktopTrashView.vue'),
+      meta: { requiresAuth: true, requiredRoles: ['super_admin', 'admin'] },
+    },
+    {
+      path: 'system/audit',
+      name: 'desktop-system-audit',
+      component: () => import('@/views/desktop/system/DesktopAuditView.vue'),
+      meta: { requiresAuth: true, requiredRoles: ['super_admin'], superAdminOnly: true },
     },
   ],
 };

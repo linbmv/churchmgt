@@ -5,6 +5,7 @@ import {
   ContactsOutlined,
   HomeOutlined,
   LogoutOutlined,
+  SettingOutlined,
   TeamOutlined,
   UsergroupAddOutlined,
 } from '@ant-design/icons-vue';
@@ -19,14 +20,27 @@ import {
   MenuItem as AMenuItem,
   Tooltip as ATooltip,
 } from 'ant-design-vue';
+import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { useAuth } from '@/composables/useAuth';
 import { useHome } from '@/composables/useHome';
+import { useAuthStore } from '@/stores/auth';
+import ReminderBell from '@/views/mobile/notify/ReminderBell.vue';
 
 const { logout } = useAuth();
 const { greeting, openPlaceholder } = useHome();
+const router = useRouter();
+const authStore = useAuthStore();
+const canManageSystem = computed(() =>
+  Boolean(authStore.user?.roles.some((role) => role === 'super_admin' || role === 'admin')),
+);
 
 function handleMenuClick(info: { key: string | number }): void {
+  if (info.key === 'system') {
+    void router.push({ name: 'desktop-system-trash' });
+    return;
+  }
   if (info.key !== 'home') {
     openPlaceholder(String(info.key));
   }
@@ -41,12 +55,7 @@ function handleMenuClick(info: { key: string | number }): void {
         <span>泛亚聚会管理</span>
       </div>
 
-      <a-menu
-        theme="dark"
-        mode="inline"
-        :selected-keys="['home']"
-        @click="handleMenuClick"
-      >
+      <a-menu theme="dark" mode="inline" :selected-keys="['home']" @click="handleMenuClick">
         <a-menu-item key="home">
           <home-outlined />
           <span>首页</span>
@@ -71,17 +80,24 @@ function handleMenuClick(info: { key: string | number }): void {
           <bar-chart-outlined />
           <span>统计报表</span>
         </a-menu-item>
+        <a-menu-item v-if="canManageSystem" key="system">
+          <setting-outlined />
+          <span>系统管理</span>
+        </a-menu-item>
       </a-menu>
     </a-layout-sider>
 
     <a-layout>
       <a-layout-header class="desktop-home__topbar">
         <span>首页</span>
-        <a-tooltip title="退出登录">
-          <a-button type="text" shape="circle" aria-label="退出登录" @click="logout">
-            <template #icon><logout-outlined /></template>
-          </a-button>
-        </a-tooltip>
+        <div class="desktop-home__topbar-actions">
+          <reminder-bell />
+          <a-tooltip title="退出登录">
+            <a-button type="text" shape="circle" aria-label="退出登录" @click="logout">
+              <template #icon><logout-outlined /></template>
+            </a-button>
+          </a-tooltip>
+        </div>
       </a-layout-header>
 
       <a-layout-content class="desktop-home__content">
@@ -170,6 +186,12 @@ function handleMenuClick(info: { key: string | number }): void {
   font-size: 17px;
   font-weight: 600;
   line-height: normal;
+}
+
+.desktop-home__topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .desktop-home__content {

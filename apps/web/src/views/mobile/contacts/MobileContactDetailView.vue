@@ -22,6 +22,7 @@ import { useContactsStore } from '@/stores/contacts';
 import { notifyError, notifySuccess } from '@/utils/feedback';
 
 import MobileFamilyPanel from '../family/MobileFamilyPanel.vue';
+import MobileVisitTimeline from '../visits/MobileVisitTimeline.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -323,7 +324,7 @@ onBeforeUnmount(() => {
           <van-empty image-size="88" description="暂无聚会光景记录" />
         </van-tab>
         <van-tab title="探访记录" name="visits">
-          <van-empty image-size="88" description="暂无探访记录" />
+          <mobile-visit-timeline :person-id="contactId" :person-name="contact.displayName" />
         </van-tab>
       </van-tabs>
     </template>

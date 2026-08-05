@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import {
-  Empty as VanEmpty,
-  Icon as VanIcon,
-  NavBar as VanNavBar,
-} from 'vant';
+import { Empty as VanEmpty, Icon as VanIcon, NavBar as VanNavBar } from 'vant';
 
 import { useAuth } from '@/composables/useAuth';
 import { useHome } from '@/composables/useHome';
@@ -40,10 +36,10 @@ const actionIcons: Record<QuickActionKey, string> = {
       <div class="mobile-home__grid">
         <template v-for="action in quickActions" :key="action.key">
           <router-link
-            v-if="action.key === 'check-in'"
+            v-if="action.key === 'check-in' || action.key === 'visits'"
             class="mobile-home__action"
             :class="`mobile-home__action--${action.key}`"
-            :to="{ name: 'mobile-meetings' }"
+            :to="{ name: action.key === 'visits' ? 'mobile-visits' : 'mobile-meetings' }"
           >
             <span class="mobile-home__action-icon" aria-hidden="true">
               <van-icon :name="actionIcons[action.key]" size="30" />
@@ -63,6 +59,33 @@ const actionIcons: Record<QuickActionKey, string> = {
             <span>{{ action.label }}</span>
           </button>
         </template>
+        <router-link
+          class="mobile-home__action mobile-home__action--resources"
+          :to="{ name: 'mobile-resources' }"
+        >
+          <span class="mobile-home__action-icon" aria-hidden="true">
+            <van-icon name="description" size="30" />
+          </span>
+          <span>资源库</span>
+        </router-link>
+        <router-link
+          class="mobile-home__action mobile-home__action--notify"
+          :to="{ name: 'mobile-notify' }"
+        >
+          <span class="mobile-home__action-icon" aria-hidden="true">
+            <van-icon name="bell" size="30" />
+          </span>
+          <span>通知中心</span>
+        </router-link>
+        <router-link
+          class="mobile-home__action mobile-home__action--settings"
+          :to="{ name: 'mobile-settings' }"
+        >
+          <span class="mobile-home__action-icon" aria-hidden="true">
+            <van-icon name="setting-o" size="30" />
+          </span>
+          <span>设置</span>
+        </router-link>
       </div>
     </section>
 
@@ -161,6 +184,13 @@ const actionIcons: Record<QuickActionKey, string> = {
   background: #f2f5f4;
 }
 
+.mobile-home__action > span:last-child {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  text-align: center;
+}
+
 .mobile-home__action-icon {
   display: grid;
   width: 52px;
@@ -182,6 +212,21 @@ const actionIcons: Record<QuickActionKey, string> = {
 .mobile-home__action--visits .mobile-home__action-icon {
   background: #fce7e7;
   color: var(--color-danger);
+}
+
+.mobile-home__action--resources .mobile-home__action-icon {
+  background: #e8eef9;
+  color: #315a91;
+}
+
+.mobile-home__action--notify .mobile-home__action-icon {
+  background: #fff1d9;
+  color: #99550e;
+}
+
+.mobile-home__action--settings .mobile-home__action-icon {
+  background: #eceff1;
+  color: #455a64;
 }
 
 .mobile-home__pending {
