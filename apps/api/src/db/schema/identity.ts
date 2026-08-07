@@ -12,6 +12,8 @@ export const userAccounts = pgTable('user_accounts', {
   phone: text('phone').notNull().unique(),
   passwordHash: text('password_hash'),
   mfaEnabled: boolean('mfa_enabled').default(false).notNull(),
+  totpSecret: text('totp_secret'),
+  mfaEnforcedAt: timestamp('mfa_enforced_at', { withTimezone: true }),
   mustChangePassword: boolean('must_change_password').default(true).notNull(),
   lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
 });
