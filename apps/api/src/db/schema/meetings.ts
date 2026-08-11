@@ -71,6 +71,7 @@ export const meetings = pgTable(
     theme: text('theme'),
     rosterMode: text('roster_mode').notNull(),
     status: text('status').default('planned').notNull(),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
   },
   (table) => [
     check(

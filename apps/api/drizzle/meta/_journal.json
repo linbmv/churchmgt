@@ -29,6 +29,13 @@
       "when": 1786176526706,
       "tag": "0003_rls_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1786465830552,
+      "tag": "0004_trash_archived_at",
+      "breakpoints": true
     }
   ]
 }

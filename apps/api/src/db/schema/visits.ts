@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { date, index, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { date, index, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { userAccounts } from './identity';
 import { people } from './people';
@@ -16,6 +16,7 @@ export const visits = pgTable(
       .notNull(),
     followUpNote: text('follow_up_note'),
     followUpAt: date('follow_up_at'),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdBy: uuid('created_by')
       .notNull()
       .references(() => userAccounts.id, { onDelete: 'restrict' }),
