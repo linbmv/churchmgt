@@ -72,6 +72,8 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
 
   void app.register(fastifyJwt, { secret: jwtSecret });
 
+  app.get('/health', async () => ({ status: 'ok' }));
+
   if (connection) {
     registerRlsHandlerWrapper(app, connection);
     app.addHook('onClose', async () => connection.close());

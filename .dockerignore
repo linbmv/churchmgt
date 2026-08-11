@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+**/dist
+.git
+.ccg
+.mindfs
+backups
+docs
+*.md
+.env*
+docker-compose*.yml
