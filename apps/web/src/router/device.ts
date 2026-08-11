@@ -1,7 +1,7 @@
 import type { Router } from 'vue-router';
 
 export type DeviceKind = 'mobile' | 'desktop';
-export type DevicePage = 'login' | 'change-password' | 'home';
+export type DevicePage = 'login' | 'mfa-challenge' | 'change-password' | 'mfa-setup' | 'home';
 
 const MOBILE_MAX_WIDTH = 767;
 const MOBILE_USER_AGENT =

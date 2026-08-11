@@ -6,6 +6,9 @@ import { useRouter } from 'vue-router';
 import { useAuth } from '@/composables/useAuth';
 import { useSettingsStore, type FontSizeLevel } from '@/stores/settings';
 
+import MobileMfaSettingsPanel from '@/views/mobile/mfa/MobileMfaSettingsPanel.vue';
+import ScheduleNotificationPreferences from '@/views/mobile/schedules/ScheduleNotificationPreferences.vue';
+
 const fontOptions: readonly {
   value: FontSizeLevel;
   label: string;
@@ -79,6 +82,9 @@ async function confirmLogout(): Promise<void> {
         <strong>平安，愿你今天喜乐充足。</strong>
       </div>
     </section>
+
+    <mobile-mfa-settings-panel />
+    <schedule-notification-preferences />
 
     <section class="account-section" aria-labelledby="account-title">
       <h2 id="account-title">账号</h2>

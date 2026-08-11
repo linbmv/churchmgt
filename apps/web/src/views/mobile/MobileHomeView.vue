@@ -69,6 +69,24 @@ const actionIcons: Record<QuickActionKey, string> = {
           <span>资源库</span>
         </router-link>
         <router-link
+          class="mobile-home__action mobile-home__action--schedules"
+          :to="{ name: 'mobile-schedules' }"
+        >
+          <span class="mobile-home__action-icon" aria-hidden="true">
+            <van-icon name="calendar-o" size="30" />
+          </span>
+          <span>我的服侍</span>
+        </router-link>
+        <router-link
+          class="mobile-home__action mobile-home__action--prayer"
+          :to="{ name: 'mobile-prayer' }"
+        >
+          <span class="mobile-home__action-icon" aria-hidden="true">
+            <van-icon name="like-o" size="30" />
+          </span>
+          <span>代祷墙</span>
+        </router-link>
+        <router-link
           class="mobile-home__action mobile-home__action--notify"
           :to="{ name: 'mobile-notify' }"
         >
@@ -222,6 +240,16 @@ const actionIcons: Record<QuickActionKey, string> = {
 .mobile-home__action--notify .mobile-home__action-icon {
   background: #fff1d9;
   color: #99550e;
+}
+
+.mobile-home__action--schedules .mobile-home__action-icon {
+  background: #e9f0ff;
+  color: #365f9c;
+}
+
+.mobile-home__action--prayer .mobile-home__action-icon {
+  background: #f8e8f0;
+  color: #9a3f68;
 }
 
 .mobile-home__action--settings .mobile-home__action-icon {

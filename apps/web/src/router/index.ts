@@ -36,12 +36,17 @@ router.beforeEach((to) => {
     };
   }
 
-  if (to.meta.page === 'login' && authStore.isAuthenticated) {
+  if (
+    authStore.isAuthenticated &&
+    (to.meta.page === 'login' || to.meta.page === 'mfa-challenge')
+  ) {
+    const page = authStore.mustChangePassword
+      ? 'change-password'
+      : authStore.requiresMfaSetup
+        ? 'mfa-setup'
+        : 'home';
     return {
-      name: getDeviceRouteName(
-        expectedDevice,
-        authStore.mustChangePassword ? 'change-password' : 'home',
-      ),
+      name: getDeviceRouteName(expectedDevice, page),
       replace: true,
     };
   }
@@ -62,6 +67,31 @@ router.beforeEach((to) => {
     authStore.isAuthenticated &&
     !authStore.mustChangePassword &&
     to.meta.page === 'change-password'
+  ) {
+    const page = authStore.requiresMfaSetup ? 'mfa-setup' : 'home';
+    return { name: getDeviceRouteName(expectedDevice, page), replace: true };
+  }
+
+  if (
+    authStore.isAuthenticated &&
+    !authStore.mustChangePassword &&
+    authStore.requiresMfaSetup &&
+    to.meta.page !== 'mfa-setup'
+  ) {
+    return { name: getDeviceRouteName(expectedDevice, 'mfa-setup'), replace: true };
+  }
+
+  if (
+    authStore.isAuthenticated &&
+    !authStore.requiresMfaSetup &&
+    to.meta.page === 'mfa-setup'
+  ) {
+    return { name: getDeviceRouteName(expectedDevice, 'home'), replace: true };
+  }
+
+  if (
+    to.meta.requiredRoles?.length &&
+    !to.meta.requiredRoles.some((role) => authStore.user?.roles.includes(role))
   ) {
     return { name: getDeviceRouteName(expectedDevice, 'home'), replace: true };
   }

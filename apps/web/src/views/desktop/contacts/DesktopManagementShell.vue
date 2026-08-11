@@ -3,9 +3,13 @@ import {
   BarChartOutlined,
   CalendarOutlined,
   ContactsOutlined,
+  HeartOutlined,
   HomeOutlined,
   LogoutOutlined,
+  ProjectOutlined,
   ReadOutlined,
+  SafetyCertificateOutlined,
+  ScheduleOutlined,
   SettingOutlined,
   TeamOutlined,
   UsergroupAddOutlined,
@@ -28,7 +32,18 @@ import { useAuthStore } from '@/stores/auth';
 import ReminderBell from '@/views/mobile/notify/ReminderBell.vue';
 
 defineProps<{
-  selected: 'contacts' | 'groups' | 'meetings' | 'visits' | 'resources' | 'reports' | 'system';
+  selected:
+    | 'contacts'
+    | 'groups'
+    | 'meetings'
+    | 'visits'
+    | 'resources'
+    | 'reports'
+    | 'system'
+    | 'schedules'
+    | 'prayer'
+    | 'followup'
+    | 'settings';
   title: string;
 }>();
 
@@ -38,6 +53,13 @@ const authStore = useAuthStore();
 const canManageSystem = computed(() =>
   Boolean(authStore.user?.roles.some((role) => role === 'super_admin' || role === 'admin')),
 );
+const canAccessWorkerTools = computed(() =>
+  Boolean(
+    authStore.user?.roles.some((role) =>
+      ['super_admin', 'admin', 'group_leader'].includes(role),
+    ),
+  ),
+);
 
 function handleMenuClick(info: { key: string | number }): void {
   const routeNames: Record<string, string> = {
@@ -45,10 +67,14 @@ function handleMenuClick(info: { key: string | number }): void {
     contacts: 'desktop-contacts',
     groups: 'desktop-groups',
     meetings: 'desktop-meetings',
+    schedules: 'desktop-schedules',
     visits: 'desktop-visits',
+    prayer: 'desktop-prayer',
+    followup: 'desktop-followup',
     resources: 'desktop-resources',
     reports: 'desktop-stats',
     system: 'desktop-system-trash',
+    settings: 'desktop-settings',
   };
   const routeName = routeNames[String(info.key)];
   if (routeName) {
@@ -82,9 +108,21 @@ function handleMenuClick(info: { key: string | number }): void {
           <calendar-outlined />
           <span>聚会管理</span>
         </a-menu-item>
+        <a-menu-item v-if="canAccessWorkerTools" key="schedules">
+          <schedule-outlined />
+          <span>事奉排班</span>
+        </a-menu-item>
         <a-menu-item key="visits">
           <usergroup-add-outlined />
           <span>探访管理</span>
+        </a-menu-item>
+        <a-menu-item v-if="canAccessWorkerTools" key="prayer">
+          <heart-outlined />
+          <span>祷告管理</span>
+        </a-menu-item>
+        <a-menu-item v-if="canAccessWorkerTools" key="followup">
+          <project-outlined />
+          <span>新人跟进</span>
         </a-menu-item>
         <a-menu-item key="resources">
           <read-outlined />
@@ -97,6 +135,10 @@ function handleMenuClick(info: { key: string | number }): void {
         <a-menu-item v-if="canManageSystem" key="system">
           <setting-outlined />
           <span>系统管理</span>
+        </a-menu-item>
+        <a-menu-item key="settings">
+          <safety-certificate-outlined />
+          <span>账号安全</span>
         </a-menu-item>
       </a-menu>
     </a-layout-sider>

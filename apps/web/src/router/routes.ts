@@ -1,5 +1,9 @@
 import type { RouteRecordRaw } from 'vue-router';
 
+import { desktopFollowupRoutes } from '@/views/desktop/followup/routes';
+import { desktopPrayerRoutes } from '@/views/desktop/prayer/routes';
+import { mobilePrayerRoutes } from '@/views/mobile/prayer/routes';
+
 export const mobileRoutes: RouteRecordRaw = {
   path: '/m',
   component: () => import('@/views/mobile/MobileLayout.vue'),
@@ -11,6 +15,18 @@ export const mobileRoutes: RouteRecordRaw = {
       name: 'mobile-login',
       component: () => import('@/views/mobile/MobileLoginView.vue'),
       meta: { page: 'login', public: true },
+    },
+    {
+      path: 'mfa-challenge',
+      name: 'mobile-mfa-challenge',
+      component: () => import('@/views/mobile/mfa/MobileMfaChallengeView.vue'),
+      meta: { page: 'mfa-challenge', public: true },
+    },
+    {
+      path: 'mfa-setup',
+      name: 'mobile-mfa-setup',
+      component: () => import('@/views/mobile/mfa/MobileMfaSetupView.vue'),
+      meta: { page: 'mfa-setup', requiresAuth: true },
     },
     {
       path: 'change-password',
@@ -97,6 +113,13 @@ export const mobileRoutes: RouteRecordRaw = {
       meta: { requiresAuth: true },
     },
     {
+      path: 'schedules',
+      name: 'mobile-schedules',
+      component: () => import('@/views/mobile/schedules/MobileSchedulesView.vue'),
+      meta: { requiresAuth: true },
+    },
+    ...mobilePrayerRoutes,
+    {
       path: 'resources',
       name: 'mobile-resources',
       component: () => import('@/views/mobile/resources/MobileResourcesView.vue'),
@@ -128,6 +151,18 @@ export const desktopRoutes: RouteRecordRaw = {
       name: 'desktop-login',
       component: () => import('@/views/desktop/DesktopLoginView.vue'),
       meta: { page: 'login', public: true },
+    },
+    {
+      path: 'mfa-challenge',
+      name: 'desktop-mfa-challenge',
+      component: () => import('@/views/desktop/mfa/DesktopMfaChallengeView.vue'),
+      meta: { page: 'mfa-challenge', public: true },
+    },
+    {
+      path: 'mfa-setup',
+      name: 'desktop-mfa-setup',
+      component: () => import('@/views/desktop/mfa/DesktopMfaSetupView.vue'),
+      meta: { page: 'mfa-setup', requiresAuth: true },
     },
     {
       path: 'change-password',
@@ -190,6 +225,14 @@ export const desktopRoutes: RouteRecordRaw = {
       meta: { requiresAuth: true },
     },
     {
+      path: 'schedules',
+      name: 'desktop-schedules',
+      component: () => import('@/views/desktop/schedules/DesktopSchedulesView.vue'),
+      meta: { requiresAuth: true, requiredRoles: ['super_admin', 'admin', 'group_leader'] },
+    },
+    ...desktopPrayerRoutes,
+    ...desktopFollowupRoutes,
+    {
       path: 'visits',
       name: 'desktop-visits',
       component: () => import('@/views/desktop/visits/DesktopVisitsView.vue'),
@@ -205,6 +248,12 @@ export const desktopRoutes: RouteRecordRaw = {
       path: 'stats',
       name: 'desktop-stats',
       component: () => import('@/views/desktop/stats/DesktopStatsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: 'settings',
+      name: 'desktop-settings',
+      component: () => import('@/views/desktop/DesktopSecuritySettingsView.vue'),
       meta: { requiresAuth: true },
     },
     {

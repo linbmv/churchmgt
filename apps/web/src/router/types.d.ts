@@ -1,3 +1,5 @@
+import type { Role } from '@pacams/shared';
+
 import type { DeviceKind, DevicePage } from './device';
 
 declare module 'vue-router' {
@@ -6,6 +8,8 @@ declare module 'vue-router' {
     page?: DevicePage;
     public?: boolean;
     requiresAuth?: boolean;
+    requiredRoles?: Role[];
+    superAdminOnly?: boolean;
   }
 }
 
