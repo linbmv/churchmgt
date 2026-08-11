@@ -1,16 +1,29 @@
 import fastifyJwt from '@fastify/jwt';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, {
+  type FastifyInstance,
+  type FastifyReply,
+  type FastifyRequest,
+  type RouteHandlerMethod,
+} from 'fastify';
 
 import { requireEnv } from './config/env';
-import { createDatabase } from './db/client';
+import { createDatabase, type DatabaseConnection, type RlsRequestContext } from './db/client';
 import { auditRouter } from './modules/audit/router';
 import { contactsRouter } from './modules/contacts/router';
+import { familiesRouter } from './modules/families/router';
+import { followupRouter } from './modules/followup/router';
 import { groupsRouter } from './modules/groups/router';
 import { identityRouter } from './modules/identity/router';
 import { DatabaseIdentityService } from './modules/identity/service';
 import type { IdentityService } from './modules/identity/types';
+import { contactsImportRouter } from './modules/imports/router';
 import { meetingsRouter } from './modules/meetings/router';
+import { notifyRouter } from './modules/notify/router';
+import { prayerRouter } from './modules/prayer/router';
 import { resourcesRouter } from './modules/resources/router';
+import { notificationPreferencesRouter, schedulesRouter } from './modules/schedules/router';
+import { statsRouter } from './modules/stats/router';
+import { trashRouter } from './modules/trash/router';
 import { visitsRouter } from './modules/visits/router';
 
 export interface BuildAppOptions {
@@ -19,6 +32,33 @@ export interface BuildAppOptions {
   jwtRefreshSecret?: string;
   jwtSecret?: string;
   logger?: boolean;
+}
+
+function rlsContextFromRequest(request: FastifyRequest): RlsRequestContext {
+  const user = request.user?.tokenType === 'access' ? request.user : null;
+
+  return {
+    assignments: user?.assignments ?? [],
+    authFlow: request.url.startsWith('/auth/'),
+    personId: user?.personId ?? null,
+    roles: user?.roles ?? [],
+    userId: user?.sub ?? null,
+  };
+}
+
+function registerRlsHandlerWrapper(app: FastifyInstance, connection: DatabaseConnection): void {
+  app.addHook('onRoute', (routeOptions) => {
+    const handler = routeOptions.handler as RouteHandlerMethod;
+
+    routeOptions.handler = function rlsProtectedHandler(
+      request: FastifyRequest,
+      reply: FastifyReply,
+    ) {
+      return connection.withRlsContext(rlsContextFromRequest(request), () =>
+        Promise.resolve(handler.call(this, request, reply)),
+      );
+    };
+  });
 }
 
 export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
@@ -33,6 +73,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   void app.register(fastifyJwt, { secret: jwtSecret });
 
   if (connection) {
+    registerRlsHandlerWrapper(app, connection);
     app.addHook('onClose', async () => connection.close());
   }
 
@@ -47,6 +88,15 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   void app.register(visitsRouter, { prefix: '/visits' });
   void app.register(resourcesRouter, { prefix: '/resources' });
   void app.register(auditRouter, { prefix: '/audit' });
+  void app.register(familiesRouter);
+  void app.register(contactsImportRouter, { prefix: '/contacts' });
+  void app.register(notifyRouter, { prefix: '/notify' });
+  void app.register(notificationPreferencesRouter, { prefix: '/notify' });
+  void app.register(statsRouter, { prefix: '/stats' });
+  void app.register(trashRouter, { prefix: '/trash' });
+  void app.register(schedulesRouter, { prefix: '/schedules' });
+  void app.register(prayerRouter, { prefix: '/prayer' });
+  void app.register(followupRouter, { prefix: '/followup' });
 
   return app;
 }

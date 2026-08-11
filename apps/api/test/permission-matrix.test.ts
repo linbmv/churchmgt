@@ -29,6 +29,7 @@ const principal: IdentityPrincipal = {
     },
   ],
   mustChangePassword: false,
+  mfaEnabled: false,
 };
 
 const identityService: IdentityService = {
@@ -47,6 +48,21 @@ const identityService: IdentityService = {
         ? 'changed'
         : 'invalid_credentials',
     );
+  },
+  getPrincipalById(userId) {
+    return Promise.resolve(userId === USER_ID ? principal : null);
+  },
+  beginMfaSetup() {
+    return Promise.resolve('not_found');
+  },
+  confirmMfaSetup() {
+    return Promise.resolve('not_found');
+  },
+  verifyMfaLogin() {
+    return Promise.resolve('not_found');
+  },
+  disableMfa() {
+    return Promise.resolve('not_found');
   },
 };
 
