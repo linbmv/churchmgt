@@ -274,6 +274,17 @@ export class DatabaseContactsService implements ContactsService {
         throw contactHttpError(500, 'CONTACT_CREATE_FAILED', 'Contact could not be created');
       }
 
+      // Establish the scoped relationship before inserting sensitive child rows. PostgreSQL RLS
+      // uses this membership to authorize a group leader's phone/private/pastoral writes.
+      if (groupIds.length > 0) {
+        await transaction.insert(groupMemberships).values(
+          groupIds.map((groupId) => ({
+            groupId,
+            personId: created.id,
+          })),
+        );
+      }
+
       if (phones.length > 0) {
         await transaction.insert(personPhones).values(
           phones.map((phone) => ({
@@ -305,15 +316,6 @@ export class DatabaseContactsService implements ContactsService {
           spiritualStatus: input.pastoralProfile.spiritualStatus?.trim() || null,
           notes: input.pastoralProfile.notes?.trim() || null,
         });
-      }
-
-      if (groupIds.length > 0) {
-        await transaction.insert(groupMemberships).values(
-          groupIds.map((groupId) => ({
-            groupId,
-            personId: created.id,
-          })),
-        );
       }
 
       return created.id;

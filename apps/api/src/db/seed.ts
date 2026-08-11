@@ -12,7 +12,7 @@ const INITIAL_ADMIN_PHONE = '88989678';
 const INITIAL_ADMIN_NAME = 'Initial Super Admin';
 
 async function seed(): Promise<void> {
-  const connection = createDatabase();
+  const connection = createDatabase(undefined, { allowUnscoped: true });
 
   try {
     const [existingAccount] = await connection.db

@@ -22,6 +22,13 @@
       "when": 1786118096283,
       "tag": "0002_even_carmella_unuscione",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1786176526706,
+      "tag": "0003_rls_policies",
+      "breakpoints": true
     }
   ]
 }
