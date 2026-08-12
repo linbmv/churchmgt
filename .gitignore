@@ -12,3 +12,7 @@ coverage/
 .DS_Store
 *.log
 .mindfs/
+
+# CCG internal AI-workflow state
+.ccg/
+.mindfs/
