@@ -268,5 +268,11 @@ export const desktopRoutes: RouteRecordRaw = {
       component: () => import('@/views/desktop/system/DesktopAuditView.vue'),
       meta: { requiresAuth: true, requiredRoles: ['super_admin'], superAdminOnly: true },
     },
+    {
+      path: 'system/backup',
+      name: 'desktop-system-backup',
+      component: () => import('@/views/desktop/system/DesktopBackupView.vue'),
+      meta: { requiresAuth: true, requiredRoles: ['super_admin'], superAdminOnly: true },
+    },
   ],
 };

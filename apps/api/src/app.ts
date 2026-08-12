@@ -9,6 +9,7 @@ import Fastify, {
 import { requireEnv } from './config/env';
 import { createDatabase, type DatabaseConnection, type RlsRequestContext } from './db/client';
 import { auditRouter } from './modules/audit/router';
+import { backupRouter } from './modules/backup/router';
 import { contactsRouter } from './modules/contacts/router';
 import { familiesRouter } from './modules/families/router';
 import { followupRouter } from './modules/followup/router';
@@ -90,6 +91,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   void app.register(visitsRouter, { prefix: '/visits' });
   void app.register(resourcesRouter, { prefix: '/resources' });
   void app.register(auditRouter, { prefix: '/audit' });
+  void app.register(backupRouter, { prefix: '/backup' });
   void app.register(familiesRouter);
   void app.register(contactsImportRouter, { prefix: '/contacts' });
   void app.register(notifyRouter, { prefix: '/notify' });

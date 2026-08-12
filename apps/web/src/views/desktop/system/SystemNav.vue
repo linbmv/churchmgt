@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/stores/auth';
 
-export type SystemNavKey = 'trash' | 'audit';
+export type SystemNavKey = 'trash' | 'audit' | 'backup';
 
 defineProps<{ active: SystemNavKey }>();
 
@@ -18,6 +18,8 @@ function handleNavigate(value: unknown): void {
     void router.push({ name: 'desktop-system-trash' });
   } else if (value === 'audit' && isSuperAdmin.value) {
     void router.push({ name: 'desktop-system-audit' });
+  } else if (value === 'backup' && isSuperAdmin.value) {
+    void router.push({ name: 'desktop-system-backup' });
   }
 }
 </script>
@@ -27,6 +29,7 @@ function handleNavigate(value: unknown): void {
     <a-radio-group :value="active" button-style="solid" size="large" @update:value="handleNavigate">
       <a-radio-button value="trash">回收站</a-radio-button>
       <a-radio-button v-if="isSuperAdmin" value="audit">审计查询</a-radio-button>
+      <a-radio-button v-if="isSuperAdmin" value="backup">数据备份</a-radio-button>
     </a-radio-group>
   </nav>
 </template>

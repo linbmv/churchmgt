@@ -15,7 +15,7 @@ RUN pnpm --filter api deploy --prod --legacy /prod/api
 
 FROM node:22-alpine
 ENV NODE_ENV=production
-RUN apk add --no-cache curl && addgroup -S pacams && adduser -S pacams -G pacams
+RUN apk add --no-cache curl postgresql16-client && addgroup -S pacams && adduser -S pacams -G pacams
 WORKDIR /app
 COPY --from=builder --chown=pacams:pacams /prod/api/node_modules ./node_modules
 COPY --from=builder --chown=pacams:pacams /prod/api/package.json ./package.json
