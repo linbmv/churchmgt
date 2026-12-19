@@ -19,7 +19,8 @@
     "drizzle-orm": "^0.44.5",
     "fastify": "^4.29.1",
     "pinyin-pro": "^3.27.0",
-    "postgres": "^3.4.7"
+    "postgres": "^3.4.7",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@types/node": "^24.1.0",

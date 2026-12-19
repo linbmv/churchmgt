@@ -13,6 +13,7 @@ import { useAuthStore } from '@/stores/auth';
 import { notifyError, notifySuccess } from '@/utils/feedback';
 
 interface ChangePasswordRequestDto {
+  currentPassword: string;
   newPassword: string;
 }
 
@@ -65,15 +66,16 @@ export function useAuth() {
     }
   }
 
-  async function changePassword(newPassword: string): Promise<void> {
+  async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    if (isSubmitting.value) return;
     isSubmitting.value = true;
     try {
-      const payload: ChangePasswordRequestDto = { newPassword };
+      const payload: ChangePasswordRequestDto = { currentPassword, newPassword };
       await apiClient.post<void>('/auth/change-password', payload);
-      authStore.completePasswordChange();
-      notifySuccess('密码设置成功');
+      authStore.clearSession();
+      notifySuccess('密码修改成功，请重新登录');
       await router.replace({
-        name: getDeviceRouteName(getActiveDevice(route.path), nextAuthenticatedPage(authStore)),
+        name: getDeviceRouteName(getActiveDevice(route.path), 'login'),
       });
     } catch {
       return;

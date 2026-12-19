@@ -13,6 +13,7 @@ import { reactive } from 'vue';
 import { useAuth } from '@/composables/useAuth';
 
 const form = reactive({
+  currentPassword: '',
   newPassword: '',
   confirmPassword: '',
 });
@@ -28,15 +29,23 @@ const validateConfirmation = async (_rule: unknown, value: string): Promise<void
 };
 
 const rules: Record<string, Rule[]> = {
+  currentPassword: [
+    { required: true, message: '请输入当前密码', trigger: 'blur' },
+    { max: 256, message: '当前密码不能超过 256 位', trigger: 'blur' },
+  ],
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 8, message: '密码至少需要 8 位', trigger: 'blur' },
+    { min: 12, max: 256, message: '新密码需要 12 至 256 位', trigger: 'blur' },
   ],
-  confirmPassword: [{ validator: validateConfirmation, trigger: 'blur' }],
+  confirmPassword: [
+    { required: true, message: '请再次输入新密码', trigger: 'blur' },
+    { min: 12, max: 256, message: '新密码需要 12 至 256 位', trigger: 'blur' },
+    { validator: validateConfirmation, trigger: 'blur' },
+  ],
 };
 
 function handleSubmit(): void {
-  void changePassword(form.newPassword);
+  void changePassword(form.currentPassword, form.newPassword);
 }
 </script>
 
@@ -60,13 +69,25 @@ function handleSubmit(): void {
       <p>首次登录需要更新密码后才能继续。</p>
 
       <a-form :model="form" :rules="rules" layout="vertical" @finish="handleSubmit">
+        <a-form-item label="当前密码" name="currentPassword">
+          <a-input-password
+            v-model:value="form.currentPassword"
+            size="large"
+            placeholder="请输入当前密码"
+            autocomplete="current-password"
+            :maxlength="256"
+          >
+            <template #prefix><lock-outlined /></template>
+          </a-input-password>
+        </a-form-item>
+
         <a-form-item label="新密码" name="newPassword">
           <a-input-password
             v-model:value="form.newPassword"
             size="large"
-            placeholder="至少 8 位"
+            placeholder="12 至 256 位"
             autocomplete="new-password"
-            :maxlength="72"
+            :maxlength="256"
           >
             <template #prefix><lock-outlined /></template>
           </a-input-password>
@@ -78,7 +99,7 @@ function handleSubmit(): void {
             size="large"
             placeholder="请再次输入"
             autocomplete="new-password"
-            :maxlength="72"
+            :maxlength="256"
           >
             <template #prefix><lock-outlined /></template>
           </a-input-password>

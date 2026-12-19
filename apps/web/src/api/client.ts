@@ -5,12 +5,6 @@ import { pinia } from '@/stores';
 import { useAuthStore } from '@/stores/auth';
 import { notifyError } from '@/utils/feedback';
 
-interface RefreshResponseDto {
-  accessToken: string;
-  refreshToken?: string;
-  expiresIn: number;
-}
-
 interface ErrorPayload {
   error?: string;
   message?: string;
@@ -20,6 +14,7 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'headers'>
   auth?: boolean;
   body?: unknown;
   headers?: HeadersInit;
+  /** Compatibility option only: authenticated 401 always ends the session, without retry. */
   retryOnUnauthorized?: boolean;
   showError?: boolean;
 }
@@ -37,7 +32,6 @@ export class ApiError extends Error {
 }
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
-let refreshRequest: Promise<string> | null = null;
 
 function buildUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) {
@@ -98,46 +92,16 @@ function redirectToLogin(): void {
   }
 }
 
-async function refreshAccessToken(): Promise<string> {
-  const authStore = useAuthStore(pinia);
-  if (!authStore.refreshToken) {
-    throw new ApiError('登录状态已失效，请重新登录', 401, undefined);
-  }
-
-  const response = await fetch(buildUrl('/auth/refresh'), {
-    method: 'POST',
-    cache: 'no-store',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ refreshToken: authStore.refreshToken }),
-  });
-  const data = await readResponse(response);
-
-  if (!response.ok) {
-    throw new ApiError('登录状态已失效，请重新登录', response.status, data);
-  }
-
-  const tokens = data as RefreshResponseDto;
-  authStore.updateTokens(
-    tokens.accessToken,
-    tokens.refreshToken ?? authStore.refreshToken,
-    tokens.expiresIn,
-  );
-  return tokens.accessToken;
-}
-
 async function request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const authStore = useAuthStore(pinia);
   const {
     auth = true,
     body,
     headers: suppliedHeaders,
-    retryOnUnauthorized = true,
     showError = true,
     ...requestOptions
   } = options;
+  delete requestOptions.retryOnUnauthorized;
   const headers = new Headers(suppliedHeaders);
   const usesJsonBody = body !== undefined && !(body instanceof FormData);
 
@@ -171,23 +135,14 @@ async function request<T>(path: string, options: ApiRequestOptions = {}): Promis
     throw apiError;
   }
 
-  if (
-    response.status === 401 &&
-    auth &&
-    retryOnUnauthorized
-  ) {
-    try {
-      refreshRequest ??= refreshAccessToken().finally(() => {
-        refreshRequest = null;
-      });
-      await refreshRequest;
-      return request<T>(path, { ...options, retryOnUnauthorized: false });
-    } catch (error) {
-      authStore.clearSession();
-      notifyError('登录状态已失效，请重新登录');
-      redirectToLogin();
-      throw error;
+  if (response.status === 401 && auth) {
+    const apiError = new ApiError('登录状态已失效，请重新登录', 401, undefined);
+    authStore.clearSession();
+    if (showError) {
+      notifyError(apiError.message);
     }
+    redirectToLogin();
+    throw apiError;
   }
 
   const data = await readResponse(response);

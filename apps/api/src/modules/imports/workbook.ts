@@ -16,6 +16,31 @@ interface SheetJsWorksheet {
   [cell: string]: unknown;
 }
 
+/** Hard cap on imported data rows; guards against zip-bomb workbooks. */
+export const MAX_CONTACT_IMPORT_ROWS = 5_000;
+
+/**
+ * Data-row count implied by a worksheet '!ref' range (e.g. "A1:O5001"),
+ * excluding the header row. Returns null when the ref is absent/unparsable.
+ * Checking the declared range before sheet_to_json avoids materialising a
+ * huge table just to reject it.
+ */
+export function declaredDataRows(ref: unknown): number | null {
+  if (typeof ref !== 'string') return null;
+  const match = /^[A-Z]+(\d+)(?::[A-Z]+(\d+))?$/.exec(ref.trim().toUpperCase());
+  if (!match) return null;
+  const firstRow = Number(match[1]);
+  const lastRow = match[2] === undefined ? firstRow : Number(match[2]);
+  return Math.max(0, lastRow - firstRow);
+}
+
+function tooManyRowsError(): Error {
+  return Object.assign(
+    new Error(`导入行数超过上限（最多 ${MAX_CONTACT_IMPORT_ROWS} 行），请拆分文件后重试`),
+    { code: 'IMPORT_TOO_MANY_ROWS', statusCode: 400 },
+  );
+}
+
 interface SheetJsWorkbook {
   SheetNames: string[];
   Sheets: Record<string, SheetJsWorksheet | undefined>;
@@ -181,10 +206,19 @@ export class SheetJsContactWorkbookCodec implements ContactWorkbookCodec {
       });
     }
 
+    const declared = declaredDataRows(firstSheet['!ref']);
+    if (declared !== null && declared > MAX_CONTACT_IMPORT_ROWS) {
+      throw tooManyRowsError();
+    }
+
     const rows = sheetJs.utils.sheet_to_json<RawWorkbookRow>(firstSheet, {
       defval: null,
       raw: true,
     });
+
+    if (rows.length > MAX_CONTACT_IMPORT_ROWS) {
+      throw tooManyRowsError();
+    }
 
     return mapWorkbookRows(rows);
   }

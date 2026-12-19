@@ -15,7 +15,7 @@ export interface AuthUserDto {
 
 export interface LoginResponseDto {
   accessToken: string;
-  refreshToken: string;
+  /** Access token lifetime in seconds; no refresh token is issued. */
   expiresIn: number;
   user: AuthUserDto;
 }

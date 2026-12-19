@@ -37,6 +37,10 @@ const canManageSystem = computed(() =>
 );
 
 function handleMenuClick(info: { key: string | number }): void {
+  if (info.key === '联系人管理') {
+    void router.push({ name: 'desktop-contacts' });
+    return;
+  }
   if (info.key === 'system') {
     void router.push({ name: 'desktop-system-trash' });
     return;

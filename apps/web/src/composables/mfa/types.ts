@@ -46,7 +46,6 @@ export function isLoginSession(value: unknown): value is LoginSession {
   const candidate = value as Partial<LoginSession>;
   return (
     Boolean(candidate.accessToken?.trim()) &&
-    Boolean(candidate.refreshToken?.trim()) &&
     typeof candidate.expiresIn === 'number' &&
     Number.isFinite(candidate.expiresIn) &&
     candidate.expiresIn > 0 &&

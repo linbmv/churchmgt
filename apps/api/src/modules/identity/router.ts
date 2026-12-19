@@ -2,22 +2,34 @@ import { Role, type LoginRequestDto, type LoginResponseDto } from '@pacams/share
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 
 import { getAccessTokenPayload, requireAuthentication } from '../../guards';
+import {
+  AuthRateLimiter,
+  DEFAULT_AUTH_RATE_LIMIT_RULES,
+  type AuthRateLimitRules,
+} from './rate-limit';
 import { buildOtpauthUrl } from './totp';
 import type {
   AccessTokenPayload,
+  AuthAuditEvent,
+  AuthAuditRecorder,
   IdentityPrincipal,
   IdentityService,
   MfaTokenPayload,
-  RefreshTokenPayload,
 } from './types';
 
-const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
+const DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 8 * 60 * 60;
 const MFA_TOKEN_TTL = '5m';
 const PRIVILEGED_ROLES = new Set<Role>([Role.SuperAdmin, Role.Admin]);
 
 interface IdentityRouterOptions {
   identityService: IdentityService;
-  refreshSecret: string;
+  /** Access token lifetime; defaults to 8 hours (no refresh flow). */
+  accessTokenTtlSeconds?: number;
+  /** Injectable for tests; defaults to DEFAULT_AUTH_RATE_LIMIT_RULES. */
+  rateLimitRules?: AuthRateLimitRules;
+  rateLimiter?: AuthRateLimiter;
+  /** Best-effort auth audit sink; failures never break authentication. */
+  recordAuthAudit?: AuthAuditRecorder | undefined;
 }
 
 interface ChangePasswordBody {
@@ -103,6 +115,28 @@ function hasPrivilegedRole(roles: Role[]): boolean {
 }
 
 export const identityRouter: FastifyPluginAsync<IdentityRouterOptions> = async (app, options) => {
+  const accessTokenTtlSeconds = options.accessTokenTtlSeconds ?? DEFAULT_ACCESS_TOKEN_TTL_SECONDS;
+  const rules = options.rateLimitRules ?? DEFAULT_AUTH_RATE_LIMIT_RULES;
+  const limiter = options.rateLimiter ?? new AuthRateLimiter();
+
+  async function audit(event: AuthAuditEvent): Promise<void> {
+    if (!options.recordAuthAudit) return;
+    try {
+      await options.recordAuthAudit(event);
+    } catch (error) {
+      app.log.warn({ err: error, action: event.action }, 'auth audit write failed');
+    }
+  }
+
+  /** Returns a 429 reply when any key is locked, otherwise null. */
+  function rateLimited(reply: FastifyReply, keys: string[]) {
+    const retryAfter = Math.max(0, ...keys.map((key) => limiter.retryAfterSeconds(key)));
+    if (retryAfter === 0) return null;
+    reply.header('Retry-After', String(retryAfter));
+    // Same body regardless of whether the account exists: no enumeration.
+    return httpError(reply, 429, 'Too Many Requests', 'Too many attempts. Try again later.');
+  }
+
   function issueSession(principal: IdentityPrincipal): MfaLoginSession {
     const accessPayload: AccessTokenPayload = {
       sub: principal.user.id,
@@ -112,20 +146,11 @@ export const identityRouter: FastifyPluginAsync<IdentityRouterOptions> = async (
       assignments: principal.assignments,
       mustChangePassword: principal.mustChangePassword,
     };
-    const refreshPayload: RefreshTokenPayload = {
-      sub: principal.user.id,
-      tokenType: 'refresh',
-    };
-    const accessToken = app.jwt.sign(accessPayload, { expiresIn: '15m' });
-    const refreshToken = app.jwt.sign(refreshPayload, {
-      expiresIn: '7d',
-      key: options.refreshSecret,
-    });
+    const accessToken = app.jwt.sign(accessPayload, { expiresIn: accessTokenTtlSeconds });
 
     return {
       accessToken,
-      refreshToken,
-      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+      expiresIn: accessTokenTtlSeconds,
       user: { ...principal.user, mfaEnabled: principal.mfaEnabled },
       mustChangePassword: principal.mustChangePassword,
       mfaEnabled: principal.mfaEnabled,
@@ -139,11 +164,20 @@ export const identityRouter: FastifyPluginAsync<IdentityRouterOptions> = async (
     async (request, reply) => {
       reply.header('Cache-Control', 'no-store');
 
+      const identifierKey = `login:${request.ip}:${request.body.phone.trim()}`;
+      const ipKey = `login-ip:${request.ip}`;
+      const limited = rateLimited(reply, [identifierKey, ipKey]);
+      if (limited) return limited;
+
       const principal = await options.identityService.login(request.body);
 
       if (!principal) {
+        limiter.recordFailure(identifierKey, rules.login);
+        limiter.recordFailure(ipKey, rules.loginIp);
         return httpError(reply, 401, 'Unauthorized', 'Invalid phone or password');
       }
+
+      limiter.recordSuccess(identifierKey);
 
       if (principal.mfaEnabled) {
         const mfaPayload: MfaTokenPayload = {
@@ -155,6 +189,11 @@ export const identityRouter: FastifyPluginAsync<IdentityRouterOptions> = async (
         return reply.send({ mfaRequired: true, mfaToken });
       }
 
+      await audit({
+        actorUserId: principal.user.id,
+        action: 'auth.login.success',
+        ip: request.ip,
+      });
       return reply.send(issueSession(principal));
     },
   );
@@ -168,6 +207,10 @@ export const identityRouter: FastifyPluginAsync<IdentityRouterOptions> = async (
     async (request, reply) => {
       reply.header('Cache-Control', 'no-store');
 
+      const key = `change-password:${request.ip}:${request.user.sub}`;
+      const limited = rateLimited(reply, [key]);
+      if (limited) return limited;
+
       const result = await options.identityService.changePassword({
         userId: request.user.sub,
         currentPassword: request.body.currentPassword,
@@ -175,9 +218,21 @@ export const identityRouter: FastifyPluginAsync<IdentityRouterOptions> = async (
       });
 
       if (result !== 'changed') {
+        limiter.recordFailure(key, rules.changePassword);
+        await audit({
+          actorUserId: request.user.sub,
+          action: 'auth.change_password.failure',
+          ip: request.ip,
+        });
         return httpError(reply, 401, 'Unauthorized', 'Current password is incorrect');
       }
 
+      limiter.recordSuccess(key);
+      await audit({
+        actorUserId: request.user.sub,
+        action: 'auth.change_password.success',
+        ip: request.ip,
+      });
       return reply.code(204).send();
     },
   );
@@ -223,25 +278,50 @@ export const identityRouter: FastifyPluginAsync<IdentityRouterOptions> = async (
           return httpError(reply, 401, 'Unauthorized', 'MFA challenge is invalid or expired');
         }
 
+        const key = `mfa:${request.ip}:${payload.sub}`;
+        const limited = rateLimited(reply, [key]);
+        if (limited) return limited;
+
         const verification = await options.identityService.verifyMfaLogin(
           payload.sub,
           request.body.code,
         );
 
         if (verification !== 'verified') {
+          limiter.recordFailure(key, rules.mfa);
+          await audit({
+            actorUserId: payload.sub,
+            action: 'auth.mfa.failure',
+            ip: request.ip,
+          });
           return httpError(reply, 401, 'Unauthorized', 'Invalid verification code');
         }
 
+        limiter.recordSuccess(key);
         const principal = await options.identityService.getPrincipalById(payload.sub);
 
         if (!principal) {
           return httpError(reply, 401, 'Unauthorized', 'Account is no longer active');
         }
 
+        await audit({
+          actorUserId: principal.user.id,
+          action: 'auth.mfa.success',
+          ip: request.ip,
+        });
+        await audit({
+          actorUserId: principal.user.id,
+          action: 'auth.login.success',
+          ip: request.ip,
+        });
         return reply.send(issueSession(principal));
       }
 
       const user = await getAccessTokenPayload(request);
+      const key = `mfa:${request.ip}:${user.sub}`;
+      const limited = rateLimited(reply, [key]);
+      if (limited) return limited;
+
       const result = await options.identityService.confirmMfaSetup(user.sub, request.body.code);
 
       if (result === 'not_found') {
@@ -253,9 +333,16 @@ export const identityRouter: FastifyPluginAsync<IdentityRouterOptions> = async (
       }
 
       if (result === 'invalid_code') {
+        limiter.recordFailure(key, rules.mfa);
+        await audit({
+          actorUserId: user.sub,
+          action: 'auth.mfa.failure',
+          ip: request.ip,
+        });
         return httpError(reply, 401, 'Unauthorized', 'Invalid verification code');
       }
 
+      limiter.recordSuccess(key);
       return reply.code(204).send();
     },
   );
@@ -275,6 +362,10 @@ export const identityRouter: FastifyPluginAsync<IdentityRouterOptions> = async (
         return httpError(reply, 403, 'Forbidden', 'Privileged accounts must keep MFA enabled');
       }
 
+      const key = `mfa:${request.ip}:${user.sub}`;
+      const limited = rateLimited(reply, [key]);
+      if (limited) return limited;
+
       const result = await options.identityService.disableMfa(user.sub, request.body.code);
 
       if (result === 'not_found') {
@@ -286,9 +377,16 @@ export const identityRouter: FastifyPluginAsync<IdentityRouterOptions> = async (
       }
 
       if (result === 'invalid_code') {
+        limiter.recordFailure(key, rules.mfa);
+        await audit({
+          actorUserId: user.sub,
+          action: 'auth.mfa.failure',
+          ip: request.ip,
+        });
         return httpError(reply, 401, 'Unauthorized', 'Invalid verification code');
       }
 
+      limiter.recordSuccess(key);
       return reply.code(204).send();
     },
   );
