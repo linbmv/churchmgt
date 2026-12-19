@@ -36,10 +36,17 @@ const actionIcons: Record<QuickActionKey, string> = {
       <div class="mobile-home__grid">
         <template v-for="action in quickActions" :key="action.key">
           <router-link
-            v-if="action.key === 'check-in' || action.key === 'visits'"
+            v-if="action.key === 'contacts' || action.key === 'check-in' || action.key === 'visits'"
             class="mobile-home__action"
             :class="`mobile-home__action--${action.key}`"
-            :to="{ name: action.key === 'visits' ? 'mobile-visits' : 'mobile-meetings' }"
+            :to="{
+              name:
+                action.key === 'contacts'
+                  ? 'mobile-contacts'
+                  : action.key === 'visits'
+                    ? 'mobile-visits'
+                    : 'mobile-meetings',
+            }"
           >
             <span class="mobile-home__action-icon" aria-hidden="true">
               <van-icon :name="actionIcons[action.key]" size="30" />

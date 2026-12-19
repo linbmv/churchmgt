@@ -13,7 +13,7 @@ import type {
   UUID,
 } from '@pacams/shared';
 
-import { apiClient, ApiError } from '@/api/client';
+import { apiClient, ApiError, type ApiRequestOptions } from '@/api/client';
 import { pinia } from '@/stores';
 import { useAuthStore } from '@/stores/auth';
 
@@ -66,7 +66,10 @@ function unwrapItems<T>(response: T[] | { items: T[] }): T[] {
   return Array.isArray(response) ? response : response.items;
 }
 
-export function listContacts(query: ContactTableQuery): Promise<ContactListResponseDto> {
+export function listContacts(
+  query: ContactTableQuery,
+  options: Pick<ApiRequestOptions, 'showError'> = {},
+): Promise<ContactListResponseDto> {
   const params = new URLSearchParams();
   appendOptional(params, 'q', query.q?.trim());
   appendOptional(params, 'group', query.group);
@@ -75,7 +78,7 @@ export function listContacts(query: ContactTableQuery): Promise<ContactListRespo
   appendOptional(params, 'pageSize', query.pageSize);
   appendOptional(params, 'sortBy', query.sortBy);
   appendOptional(params, 'sortOrder', query.sortOrder);
-  return apiClient.get<ContactListResponseDto>(`/contacts?${params.toString()}`);
+  return apiClient.get<ContactListResponseDto>(`/contacts?${params.toString()}`, options);
 }
 
 export function getContact(contactId: UUID): Promise<ContactDetailResponseDto> {
@@ -97,9 +100,12 @@ export function archiveContact(contactId: UUID): Promise<void> {
   return apiClient.delete<void>(`/contacts/${contactId}`);
 }
 
-export async function getGroupTree(): Promise<GroupTreeNodeDto[]> {
+export async function getGroupTree(
+  options: Pick<ApiRequestOptions, 'showError'> = {},
+): Promise<GroupTreeNodeDto[]> {
   const response = await apiClient.get<GroupTreeNodeDto[] | { items: GroupTreeNodeDto[] }>(
     '/groups',
+    options,
   );
   return unwrapItems(response);
 }

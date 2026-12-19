@@ -11,22 +11,35 @@ import { reactive } from 'vue';
 import { useAuth } from '@/composables/useAuth';
 
 const form = reactive({
+  currentPassword: '',
   newPassword: '',
   confirmPassword: '',
 });
 const { changePassword, isSubmitting, logout } = useAuth();
 
+const currentPasswordRules = [
+  { required: true, message: '请输入当前密码' },
+  { validator: (value: string) => Array.from(value).length <= 256, message: '当前密码不能超过 256 位' },
+];
+const passwordLengthRule = {
+  validator: (value: string) => {
+    const length = Array.from(value).length;
+    return length >= 12 && length <= 256;
+  },
+  message: '新密码需要 12 至 256 位',
+};
 const passwordRules = [
   { required: true, message: '请输入新密码' },
-  { validator: (value: string) => value.length >= 8, message: '密码至少需要 8 位' },
+  passwordLengthRule,
 ];
 const confirmRules = [
   { required: true, message: '请再次输入新密码' },
+  passwordLengthRule,
   { validator: (value: string) => value === form.newPassword, message: '两次输入的密码不一致' },
 ];
 
 function handleSubmit(): void {
-  void changePassword(form.newPassword);
+  void changePassword(form.currentPassword, form.newPassword);
 }
 </script>
 
@@ -46,13 +59,23 @@ function handleSubmit(): void {
       <van-form validate-trigger="onSubmit" @submit="handleSubmit">
         <van-cell-group inset>
           <van-field
+            v-model="form.currentPassword"
+            name="currentPassword"
+            type="password"
+            label="当前密码"
+            placeholder="请输入当前密码"
+            autocomplete="current-password"
+            maxlength="256"
+            :rules="currentPasswordRules"
+          />
+          <van-field
             v-model="form.newPassword"
             name="newPassword"
             type="password"
             label="新密码"
-            placeholder="至少 8 位"
+            placeholder="12 至 256 位"
             autocomplete="new-password"
-            maxlength="72"
+            maxlength="256"
             :rules="passwordRules"
           />
           <van-field
@@ -62,7 +85,7 @@ function handleSubmit(): void {
             label="确认密码"
             placeholder="请再次输入"
             autocomplete="new-password"
-            maxlength="72"
+            maxlength="256"
             :rules="confirmRules"
           />
         </van-cell-group>

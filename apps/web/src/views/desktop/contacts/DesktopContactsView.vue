@@ -30,6 +30,7 @@ import {
 import type { TableColumnType, TableProps } from 'ant-design-vue';
 import { computed, onMounted, ref } from 'vue';
 
+import { ApiError } from '@/api/client';
 import { notifyError, notifySuccess } from '@/utils/feedback';
 
 import ContactEditorDrawer from './ContactEditorDrawer.vue';
@@ -65,7 +66,10 @@ const columnOptions: ColumnOption[] = [
 
 const rows = ref<ContactRow[]>([]);
 const loading = ref(false);
+const listError = ref('');
 const groups = ref<GroupTreeNodeDto[]>([]);
+const groupsLoading = ref(false);
+const groupError = ref('');
 const currentPage = ref(1);
 const pageSize = ref(20);
 const total = ref(0);
@@ -84,6 +88,7 @@ const exporting = ref(false);
 const pendingDelete = ref<ContactRow | null>(null);
 const deleting = ref(false);
 let latestRequest = 0;
+let latestGroupRequest = 0;
 
 function flattenGroups(nodes: GroupTreeNodeDto[]): GroupTreeNodeDto[] {
   return nodes.flatMap((node) => [node, ...flattenGroups(node.children)]);
@@ -115,11 +120,23 @@ function tableQuery(): ContactTableQuery {
   };
 }
 
+function readErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return '登录状态已失效，请重新登录';
+    if (error.status === 403) return '当前账号无权读取此数据';
+    if (error.status === 400) return '查询条件有误，请调整后重试';
+    if (error.status === 0) return '网络连接失败，请检查网络后重试';
+    if (error.status >= 500 && error.status < 600) return '服务暂时不可用，请稍后重试';
+  }
+  return '加载失败，请稍后重试';
+}
+
 async function loadContacts(): Promise<void> {
   const request = ++latestRequest;
   loading.value = true;
+  listError.value = '';
   try {
-    const response = await listContacts(tableQuery());
+    const response = await listContacts(tableQuery(), { showError: false });
     if (request !== latestRequest) return;
     rows.value = response.items;
     currentPage.value = response.pagination.page;
@@ -127,13 +144,32 @@ async function loadContacts(): Promise<void> {
     total.value = response.pagination.total;
     const visibleIds = new Set(response.items.map((item) => item.id));
     selectedRowKeys.value = selectedRowKeys.value.filter((id) => visibleIds.has(id));
+  } catch (error) {
+    if (request !== latestRequest) return;
+    rows.value = [];
+    total.value = 0;
+    selectedRowKeys.value = [];
+    listError.value = readErrorMessage(error);
   } finally {
     if (request === latestRequest) loading.value = false;
   }
 }
 
 async function loadGroups(): Promise<void> {
-  groups.value = await getGroupTree();
+  const request = ++latestGroupRequest;
+  groupsLoading.value = true;
+  groupError.value = '';
+  try {
+    const response = await getGroupTree({ showError: false });
+    if (request !== latestGroupRequest) return;
+    groups.value = response;
+  } catch (error) {
+    if (request !== latestGroupRequest) return;
+    groups.value = [];
+    groupError.value = readErrorMessage(error);
+  } finally {
+    if (request === latestGroupRequest) groupsLoading.value = false;
+  }
 }
 
 onMounted(() => {
@@ -364,6 +400,7 @@ async function handleExport(): Promise<void> {
         <a-select
           v-model:value="groupFilter"
           class="filter-select filter-select--group"
+          :loading="groupsLoading"
           placeholder="所属分组"
           allow-clear
           show-search
@@ -421,8 +458,18 @@ async function handleExport(): Promise<void> {
       </a-space>
     </section>
 
+    <div v-if="groupError" class="contacts-read-error" role="alert">
+      <span>分组选项加载失败：{{ groupError }}</span>
+      <a-button :loading="groupsLoading" @click="loadGroups">重试分组选项</a-button>
+    </div>
+
     <section class="contacts-table" aria-label="联系人列表">
+      <div v-if="listError" class="contacts-read-error" role="alert">
+        <span>联系人列表加载失败：{{ listError }}</span>
+        <a-button :loading="loading" @click="loadContacts">重试</a-button>
+      </div>
       <a-table
+        v-else
         row-key="id"
         :columns="columns"
         :data-source="rows"
@@ -553,6 +600,14 @@ async function handleExport(): Promise<void> {
   min-width: 130px;
   flex-direction: column;
   gap: 10px;
+}
+
+.contacts-read-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  color: var(--color-danger);
 }
 
 .contacts-table {
