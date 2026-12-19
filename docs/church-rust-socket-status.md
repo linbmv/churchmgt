@@ -1,0 +1,11 @@
+# Frozen Rust contacts socket candidate
+
+This source registration freezes the existing six-file candidate without changing its contents or default-off behavior. BASE is `363661087f4be037194d078b4b2a7ef2ad15f881`. The historical candidate tree is `95ff38adcececc085d63f4e6d43ac528437c20b6` and its `apps/api-rust` subtree is `af31e3a246316417d7df9344964419527f738aa0`. The retained SOURCE1 patch SHA256 is `3e50fe55c32e7fb052edd3a8752f958b0fb3da4b96fa4ed956dbde18ac993269`.
+
+TEST2 actually linked the socket integration test and `contacts-socket` binary, ran all eleven private Unix socket tests and all twenty existing library tests, and ran disabled-default smoke. Each of the five commands exited0 once, with no ignored/filtered tests or truncated logs. The canonical receipts remain task-root `evidence/test2/RESULT.json`, raw streams and `SHA256SUMS`; they were generated before this CODE commit and remain **PRECOMMIT_TREE** evidence, never retroactive post-CODE evidence. No previous raw receipt is changed or imported into this commit.
+
+The original README and test comments retain their source-authoring-stage SOURCE ONLY/UNRUN wording; this note records the subsequent historical observations separately. This commit additionally registers CHURCH-RUST-SOCKET-C1 and its reverse patch, so its full repository tree differs from the old candidate tree while the application subtree stays identical. The reverse patch covers only the six candidate source paths and restores their BASE content; it does not remove previous library, Node adapter, PostgreSQL fixture or schema work.
+
+The socket tests use a synthetic repository and one actual nonroot UID. Configured UID mismatch is not a second OS identity. No real database, Node/Vue integration, enabled production service, deployment or performance claim follows. Runtime verification on the new formal CODE, true Node-to-Rust-to-PostgreSQL integration, independent review, the later EVIDENCE commit and final provenance/checker/footer remain pending. Tool version visibility in FREEZE1 is preparation only, not database or application execution.
+
+Production defaults remain unchanged: Rust startup exits before runtime/pool/listener setup when CONTACTS_RUST_ENABLED is absent/false, and the existing Node backend remains the default.

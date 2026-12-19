@@ -10,6 +10,16 @@ export function requireEnv(name: string): string {
   return value;
 }
 
+export function getHost(): string {
+  const value = process.env.HOST ?? '0.0.0.0';
+
+  if (!['127.0.0.1', '0.0.0.0', '::1', '::'].includes(value)) {
+    throw new Error('HOST must be 127.0.0.1, 0.0.0.0, ::1 or ::');
+  }
+
+  return value;
+}
+
 export function getPort(): number {
   const value = Number(process.env.PORT ?? 3000);
 

@@ -11,6 +11,16 @@ import { createDatabase, type DatabaseConnection, type RlsRequestContext } from 
 import { auditRouter } from './modules/audit/router';
 import { backupRouter } from './modules/backup/router';
 import { contactsRouter } from './modules/contacts/router';
+import {
+  selectContactsService,
+  type ClosableContactsService,
+  type RustContactsDependencies,
+} from './modules/contacts/rust-adapter';
+import {
+  validateContactsBackendConfig,
+  type ContactsBackendConfig,
+} from './modules/contacts/rust-adapter-config';
+import { LazyDatabaseContactsService } from './modules/contacts/service';
 import { familiesRouter } from './modules/families/router';
 import { followupRouter } from './modules/followup/router';
 import { groupsRouter } from './modules/groups/router';
@@ -28,6 +38,9 @@ import { trashRouter } from './modules/trash/router';
 import { visitsRouter } from './modules/visits/router';
 
 export interface BuildAppOptions {
+  contactsBackend?: ContactsBackendConfig;
+  contactsService?: ClosableContactsService;
+  contactsRustDependencies?: RustContactsDependencies;
   databaseUrl?: string;
   identityService?: IdentityService;
   jwtRefreshSecret?: string;
@@ -63,6 +76,9 @@ function registerRlsHandlerWrapper(app: FastifyInstance, connection: DatabaseCon
 }
 
 export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
+  const contactsBackend = validateContactsBackendConfig(
+    options.contactsBackend ?? { mode: 'node' },
+  );
   const app = Fastify({ logger: options.logger ?? false });
   const jwtSecret = options.jwtSecret ?? requireEnv('JWT_SECRET');
   const jwtRefreshSecret = options.jwtRefreshSecret ?? requireEnv('JWT_REFRESH_SECRET');
@@ -85,7 +101,18 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     identityService,
     refreshSecret: jwtRefreshSecret,
   });
-  void app.register(contactsRouter, { prefix: '/contacts' });
+  if (options.contactsService || contactsBackend.mode === 'rust') {
+    const contactsService = selectContactsService(
+      options.contactsService ?? new LazyDatabaseContactsService(),
+      contactsBackend,
+      options.contactsRustDependencies,
+    );
+    // The router only closes services it creates itself. Own the injected path here.
+    app.addHook('onClose', async () => contactsService.close?.());
+    void app.register(contactsRouter, { prefix: '/contacts', contactsService });
+  } else {
+    void app.register(contactsRouter, { prefix: '/contacts' });
+  }
   void app.register(groupsRouter, { prefix: '/groups' });
   void app.register(meetingsRouter, { prefix: '/meetings' });
   void app.register(visitsRouter, { prefix: '/visits' });
