@@ -12,7 +12,6 @@ const VALID_PHONE = '88989678';
 const VALID_PASSWORD = 'InitialPassword2026!';
 const NEW_PASSWORD = 'ChangedPassword2026!';
 const JWT_SECRET = 'test-access-secret-that-is-at-least-32-characters';
-const JWT_REFRESH_SECRET = 'test-refresh-secret-that-is-at-least-32-characters';
 
 const principal: IdentityPrincipal = {
   user: {
@@ -69,7 +68,6 @@ const identityService: IdentityService = {
 const app = buildApp({
   identityService,
   jwtSecret: JWT_SECRET,
-  jwtRefreshSecret: JWT_REFRESH_SECRET,
 });
 
 app.get(
@@ -162,7 +160,7 @@ describe('permission matrix', () => {
 });
 
 describe('auth behavior', () => {
-  it('returns a 15 minute access token and a refresh token', async () => {
+  it('returns an 8 hour access token and no refresh token', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/auth/login',
@@ -172,10 +170,10 @@ describe('auth behavior', () => {
     const decoded = app.jwt.decode<{ exp: number; iat: number }>(body.accessToken);
 
     expect(response.statusCode).toBe(200);
-    expect(body.expiresIn).toBe(900);
-    expect(body.refreshToken).toEqual(expect.any(String));
+    expect(body.expiresIn).toBe(8 * 60 * 60);
+    expect(body.refreshToken).toBeUndefined();
     expect(decoded).not.toBeNull();
-    expect(decoded!.exp - decoded!.iat).toBe(900);
+    expect(decoded!.exp - decoded!.iat).toBe(8 * 60 * 60);
   });
 
   it('rejects invalid credentials without identifying the failed field', async () => {

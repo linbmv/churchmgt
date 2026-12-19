@@ -46,6 +46,10 @@ export interface IdentityService {
 
 interface TokenBase {
   sub: UUID;
+  // No refresh tokens are issued anymore: the session ends when the access
+  // token expires (web client logs out on 401). 'refresh' remains in the
+  // union only so legacy/forged refresh tokens type-check at verification
+  // sites; guards reject any token whose tokenType is not 'access'.
   tokenType: 'access' | 'refresh' | 'mfa';
 }
 
@@ -57,6 +61,7 @@ export interface AccessTokenPayload extends TokenBase {
   mustChangePassword: boolean;
 }
 
+/** Legacy only: refresh tokens are no longer issued and are always rejected. */
 export interface RefreshTokenPayload extends TokenBase {
   tokenType: 'refresh';
 }
@@ -66,3 +71,22 @@ export interface MfaTokenPayload extends TokenBase {
 }
 
 export type AuthTokenPayload = AccessTokenPayload | RefreshTokenPayload | MfaTokenPayload;
+
+/**
+ * Auth audit events that carry a known account id. Failed logins for an
+ * unknown/wrong credential pair are intentionally not recorded here:
+ * audit_events.actor_user_id is a non-null FK and the identity service
+ * does not reveal whether the account exists (no enumeration).
+ */
+export interface AuthAuditEvent {
+  actorUserId: UUID;
+  action:
+    | 'auth.login.success'
+    | 'auth.mfa.success'
+    | 'auth.mfa.failure'
+    | 'auth.change_password.success'
+    | 'auth.change_password.failure';
+  ip: string;
+}
+
+export type AuthAuditRecorder = (event: AuthAuditEvent) => Promise<void>;

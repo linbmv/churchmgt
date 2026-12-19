@@ -17,7 +17,6 @@ const PERSON_ID = '33333333-3333-4333-8333-333333333333';
 const UNKNOWN_ID = '99999999-9999-4999-8999-999999999999';
 const PASSWORD = 'CorrectHorse2026!';
 const JWT_SECRET = 'test-mfa-access-secret-that-is-at-least-32-characters';
-const JWT_REFRESH_SECRET = 'test-mfa-refresh-secret-that-is-at-least-32-characters';
 
 interface AccountState {
   id: UUID;
@@ -111,7 +110,6 @@ void app.register(fastifyJwt, { secret: JWT_SECRET });
 void app.register(identityRouter, {
   prefix: '/auth',
   identityService,
-  refreshSecret: JWT_REFRESH_SECRET,
 });
 
 beforeAll(async () => app.ready());
@@ -156,7 +154,7 @@ describe('POST /auth/login with MFA', () => {
     expect(result.statusCode).toBe(200);
     const body = result.json();
     expect(body.accessToken).toBeTruthy();
-    expect(body.refreshToken).toBeTruthy();
+    expect(body.refreshToken).toBeUndefined();
     expect(body.mfaEnabled).toBe(false);
     expect(body.mfaSetupRequired).toBe(false);
     expect(body.user.mfaEnabled).toBe(false);
@@ -312,8 +310,8 @@ describe('POST /auth/mfa/verify (login challenge)', () => {
     expect(result.statusCode).toBe(200);
     const body = result.json();
     expect(body.accessToken).toBeTruthy();
-    expect(body.refreshToken).toBeTruthy();
-    expect(body.expiresIn).toBe(15 * 60);
+    expect(body.refreshToken).toBeUndefined();
+    expect(body.expiresIn).toBe(8 * 60 * 60);
     expect(body.mfaEnabled).toBe(true);
     expect(body.user).toMatchObject({ id: MEMBER_ID, mfaEnabled: true });
   });

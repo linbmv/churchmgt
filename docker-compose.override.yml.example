@@ -1,9 +1,11 @@
 # 复制为 docker-compose.override.yml 以覆盖默认配置（可选）。
 # docker compose 会自动合并 docker-compose.yml + docker-compose.override.yml。
+# 注意：生产环境应经 Caddy 等 HTTPS 反向代理访问（见 docs/deploy-docker.md），
+# 不要把明文 HTTP 端口直接暴露到公网。以下 80 端口写法仅适合本机试用。
 services:
   web:
     ports:
-      - '80:80' # 直接占用 80 端口（默认为 .env 中的 WEB_PORT）
+      - '127.0.0.1:80:80' # 本机试用：直接占用本机 80 端口
 
   # 如需从宿主机直连数据库（例如用 psql 排查），取消以下注释：
   # postgres:

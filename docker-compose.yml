@@ -22,7 +22,17 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-pacams}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-pacams}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
+      # Initial super admin (created once by seed; see docs/deploy-docker.md).
+      # Leave empty to skip creation. Never commit real values.
+      SEED_ADMIN_PHONE: ${SEED_ADMIN_PHONE:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-}
+      # Access token lifetime in seconds (default 28800 = 8 hours; no refresh flow)
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-28800}
+      # The API port is not published; only the web/nginx service can reach
+      # it, so trusting 1 proxy hop for X-Forwarded-For is safe here. Set
+      # TRUST_PROXY=2 in .env when Caddy also sits in front of web.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
       PORT: '3000'
       BACKUP_DIR: /backups
     volumes:
@@ -37,7 +47,10 @@ services:
       dockerfile: apps/web/Dockerfile
     restart: unless-stopped
     ports:
-      - '${WEB_PORT:-8080}:80'
+      # Loopback by default: production access goes through the HTTPS
+      # reverse proxy (Caddy) on the same host. Set WEB_BIND=0.0.0.0 only
+      # for a local-network trial over plain HTTP (see deploy docs).
+      - '${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80'
     depends_on:
       - api
 
