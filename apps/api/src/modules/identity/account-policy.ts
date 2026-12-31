@@ -34,6 +34,7 @@ export function canAssignRole(
 export function canRevokeRole(
   actorRoles: readonly RoleType[],
   targetRole: RoleType,
+  /** Number of super_admin assignments before this revocation, including the target assignment. */
   opts: { isSelf: boolean; remainingSuperAdmins: number },
 ): { allowed: boolean; reason?: 'insufficient_role' | 'self_super_admin' | 'last_super_admin' } {
   if (!canAssignRole(actorRoles, targetRole)) {
@@ -85,6 +86,25 @@ export function toAccountSummary(input: {
   };
 }
 
+function isValidDateString(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (match === null) {
+    return false;
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12) {
+    return false;
+  }
+
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const maxDay = daysInMonth[month - 1] ?? 0;
+  return day >= 1 && day <= maxDay;
+}
+
 export function validateAssignRoleRequest(req: AssignRoleRequestDto): string[] {
   const errors: string[] = [];
   const hasScopeType = req.scopeType != null;
@@ -98,26 +118,25 @@ export function validateAssignRoleRequest(req: AssignRoleRequestDto): string[] {
     errors.push('scope_required_for_group_leader');
   }
 
-  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-  const validFromPresent = req.validFrom != null;
-  const validToPresent = req.validTo != null;
-  const validFromWellFormed = !validFromPresent || datePattern.test(req.validFrom);
-  const validToWellFormed = !validToPresent || datePattern.test(req.validTo);
+  const validFrom = req.validFrom ?? null;
+  const validTo = req.validTo ?? null;
+  const validFromWellFormed = validFrom === null || isValidDateString(validFrom);
+  const validToWellFormed = validTo === null || isValidDateString(validTo);
 
-  if (validFromPresent && !validFromWellFormed) {
+  if (validFrom !== null && !validFromWellFormed) {
     errors.push('invalid_valid_from');
   }
 
-  if (validToPresent && !validToWellFormed) {
+  if (validTo !== null && !validToWellFormed) {
     errors.push('invalid_valid_to');
   }
 
   if (
-    validFromPresent
-    && validToPresent
+    validFrom !== null
+    && validTo !== null
     && validFromWellFormed
     && validToWellFormed
-    && req.validTo! < req.validFrom!
+    && validTo < validFrom
   ) {
     errors.push('valid_range_inverted');
   }

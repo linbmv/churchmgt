@@ -77,6 +77,20 @@ describe('account policy', () => {
     expect(
       canRevokeRole([Role.SuperAdmin], Role.SuperAdmin, {
         isSelf: false,
+        remainingSuperAdmins: 2,
+      }),
+    ).toEqual({ allowed: true });
+
+    expect(
+      canRevokeRole([Role.SuperAdmin], Role.SuperAdmin, {
+        isSelf: false,
+        remainingSuperAdmins: 1,
+      }),
+    ).toEqual({ allowed: false, reason: 'last_super_admin' });
+
+    expect(
+      canRevokeRole([Role.SuperAdmin], Role.SuperAdmin, {
+        isSelf: false,
         remainingSuperAdmins: 0,
       }),
     ).toEqual({ allowed: false, reason: 'last_super_admin' });
@@ -126,6 +140,7 @@ describe('account policy', () => {
 
   it('validates a member assignment request', () => {
     expect(validateAssignRoleRequest(request())).toEqual([]);
+    expect(validateAssignRoleRequest(request({ validFrom: '2024-02-29' }))).toEqual([]);
   });
 
   it('requires scope type and scope id to be supplied together', () => {
@@ -149,6 +164,12 @@ describe('account policy', () => {
     ).toContain('invalid_valid_from');
     expect(
       validateAssignRoleRequest(request({ validTo: 'not-a-date' })),
+    ).toContain('invalid_valid_to');
+    expect(
+      validateAssignRoleRequest(request({ validFrom: '2025-02-30' })),
+    ).toContain('invalid_valid_from');
+    expect(
+      validateAssignRoleRequest(request({ validTo: '2025-13-01' })),
     ).toContain('invalid_valid_to');
     expect(
       validateAssignRoleRequest(
