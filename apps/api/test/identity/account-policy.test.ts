@@ -97,10 +97,10 @@ describe('account policy', () => {
   });
 
   it('masks phone numbers while trimming whitespace', () => {
-    expect(maskPhone('+6500000000')).toBe('+65*****00');
+    expect(maskPhone('+6500000000')).toBe('+65******00');
     expect(maskPhone('12345')).toBe('*****');
     expect(maskPhone('1234')).toBe('****');
-    expect(maskPhone('  +6500000000  ')).toBe('+65*****00');
+    expect(maskPhone('  +6500000000  ')).toBe('+65******00');
   });
 
   it('builds an account summary with masked phone, deduplicated roles, and ISO date', () => {
@@ -125,7 +125,7 @@ describe('account policy', () => {
       id: accountId,
       personId,
       displayName: 'Synthetic Person',
-      phoneMasked: '+65*****00',
+      phoneMasked: '+65******00',
       roles: [Role.Member, Role.Admin],
       mfaEnabled: true,
       mustChangePassword: false,
