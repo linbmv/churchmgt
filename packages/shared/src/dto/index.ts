@@ -1,3 +1,4 @@
+export * from './accounts';
 export * from './attendance';
 export * from './auth';
 export * from './contacts';
